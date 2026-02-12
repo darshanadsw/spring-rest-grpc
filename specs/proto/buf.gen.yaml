@@ -1,0 +1,8 @@
+# Buf codegen config (used by `buf generate` in CI or locally)
+# Maven uses protobuf-maven-plugin; this file supports buf CLI for non-Java clients
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/java
+    out: gen/java
+  - remote: buf.build/grpc/java
+    out: gen/grpc-java

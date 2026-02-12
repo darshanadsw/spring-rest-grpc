@@ -1,0 +1,80 @@
+# Spec-first CI: validate OpenAPI & proto, check breaking changes, build and test
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+env:
+  JAVA_VERSION: '21'
+
+jobs:
+  validate-specs:
+    name: Validate specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # needed for buf breaking against previous commit
+
+      - name: Validate OpenAPI specs
+        run: |
+          npx --yes @apidevtools/swagger-cli@4.0.4 validate specs/openapi/api-v1.yaml
+          npx --yes @apidevtools/swagger-cli@4.0.4 validate specs/openapi/api-v2.yaml
+
+      - name: Lint Proto (Buf)
+        uses: bufbuild/buf-setup-action@v1
+        with:
+          github_token: ${{ github.token }}
+      - name: Buf lint
+        run: buf lint specs/proto
+        working-directory: .
+
+      - name: Buf breaking (against main)
+        run: |
+          buf breaking specs/proto --against 'https://github.com/${{ github.repository }}.git#branch=main' --path specs/proto
+        continue-on-error: true  # only fails when main has no proto yet; set to false once main has specs
+
+  openapi-breaking:
+    name: OpenAPI breaking changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download oasdiff
+        run: |
+          OASDIFF_VERSION="0.4.0"
+          curl -sSL "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin oasdiff
+
+      - name: OpenAPI breaking check (against main)
+        run: |
+          BASE_SPEC="specs/openapi/api-v1.yaml"
+          if git show origin/main:$BASE_SPEC 2>/dev/null >/tmp/base.yaml; then
+            oasdiff breaking /tmp/base.yaml specs/openapi/api-v1.yaml
+          else
+            echo "No base spec on main; skipping breaking check."
+          fi
+        continue-on-error: true  # set to false once main has the spec
+
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    needs: [validate-specs]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'maven'
+
+      - name: Build with Maven
+        run: mvn -B clean verify
+        env:
+          MAVEN_OPTS: -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn

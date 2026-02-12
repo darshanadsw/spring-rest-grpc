@@ -1,0 +1,188 @@
+# Breaking change from v1: Item uses itemId/summary instead of id/description
+openapi: 3.0.3
+info:
+  title: Example API v2
+  description: Spec-first REST API (v2) - breaking schema change
+  version: 2.0.0
+
+servers:
+  - url: /api/v2
+    description: API v2 base path
+
+paths:
+  /items:
+    get:
+      tags:
+        - itemsV2
+      summary: List items
+      operationId: listItems
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: Max number of items to return
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+          description: Number of items to skip
+      responses:
+        '200':
+          description: List of items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemList'
+    post:
+      tags:
+        - itemsV2
+      summary: Create item
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemRequest'
+      responses:
+        '201':
+          description: Created item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Bad request
+
+  /items/{itemId}:
+    get:
+      tags:
+        - itemsV2
+      summary: Get item by ID
+      operationId: getItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '404':
+          description: Not found
+    put:
+      tags:
+        - itemsV2
+      summary: Update item
+      operationId: updateItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      responses:
+        '200':
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '404':
+          description: Not found
+    delete:
+      tags:
+        - itemsV2
+      summary: Delete item
+      operationId: deleteItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No content
+        '404':
+          description: Not found
+
+components:
+  schemas:
+    Item:
+      type: object
+      required:
+        - itemId
+        - name
+        - createdAt
+      properties:
+        itemId:
+          type: string
+          format: uuid
+          description: "v2 breaking: renamed from 'id'"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        summary:
+          type: string
+          nullable: true
+          description: "v2 breaking: renamed from 'description'"
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateItemRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        summary:
+          type: string
+          nullable: true
+
+    UpdateItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        summary:
+          type: string
+          nullable: true
+
+    ItemList:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        total:
+          type: integer
+          minimum: 0

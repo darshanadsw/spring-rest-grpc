@@ -1,0 +1,14 @@
+# Buf configuration for lint and breaking change detection
+# See https://buf.build/docs/configuration
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX  # optional: allow no version suffix in package name
+breaking:
+  use:
+    - FILE
+  except: []

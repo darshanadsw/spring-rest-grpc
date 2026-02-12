@@ -1,0 +1,40 @@
+// Breaking change from v1: separate package; Item uses item_id/summary instead of id/description
+syntax = "proto3";
+
+package api.v2;
+
+option java_package = "com.example.grpc.api.v2";
+option java_multiple_files = true;
+
+// Example gRPC service (v2) - breaking: new package, renamed fields
+service ExampleService {
+  rpc GetItem(GetItemRequest) returns (Item);
+  rpc CreateItem(CreateItemRequest) returns (Item);
+  rpc ListItems(ListItemsRequest) returns (ItemList);
+}
+
+message GetItemRequest {
+  string item_id = 1;  // v2: renamed from id
+}
+
+message CreateItemRequest {
+  string name = 1;
+  optional string summary = 2;  // v2: renamed from description
+}
+
+message ListItemsRequest {
+  int32 limit = 1;
+  int32 offset = 2;
+}
+
+message Item {
+  string item_id = 1;   // v2: renamed from id
+  string name = 2;
+  optional string summary = 3;  // v2: renamed from description
+  string created_at = 4;
+}
+
+message ItemList {
+  repeated Item items = 1;
+  int32 total = 2;
+}

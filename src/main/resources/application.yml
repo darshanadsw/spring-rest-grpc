@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: spring-rest-grpc
+
+server:
+  port: 8080
+
+# gRPC server (net.devh)
+grpc:
+  server:
+    port: 9090
+
+# Springdoc: serve OpenAPI spec from the same spec file for consistency
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
